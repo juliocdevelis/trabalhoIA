@@ -1,0 +1,5 @@
+Django>=5.0,<6.0
+agno>=1.0.0
+google-genai
+python-dotenv
+pydantic>=2.0,<3.0

@@ -1,0 +1,528 @@
+{% extends 'builder/base.html' %}
+
+{% block title %}Novo Site | WebGenius AI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .chat-container {
+        display: grid;
+        grid-template-columns: 1fr;
+        max-width: 900px;
+        margin: 0 auto;
+        background-color: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        height: 650px;
+        overflow: hidden;
+        box-shadow: var(--card-shadow);
+    }
+
+    .chat-header {
+        padding: 1.25rem 2rem;
+        background-color: rgba(0, 0, 0, 0.15);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .chat-agent-avatar {
+        width: 2.75rem;
+        height: 2.75rem;
+        background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+    }
+
+    .chat-agent-info h3 {
+        font-size: 1.1rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .chat-agent-status {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.8rem;
+        color: var(--accent-primary);
+        font-weight: 500;
+    }
+
+    .chat-agent-status::before {
+        content: '';
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        background-color: var(--accent-primary);
+        border-radius: 50%;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 0.4; }
+        50% { opacity: 1; }
+    }
+
+    /* Messages Area */
+    .chat-messages {
+        padding: 2rem;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        height: calc(100% - 145px);
+        background-image: radial-gradient(var(--border-color) 1px, transparent 0);
+        background-size: 24px 24px;
+    }
+
+    .message {
+        max-width: 75%;
+        display: flex;
+        gap: 1rem;
+        animation: messageFadeIn 0.3s ease-out forwards;
+    }
+
+    @keyframes messageFadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-system {
+        align-self: flex-start;
+    }
+
+    .message-user {
+        align-self: flex-end;
+        flex-direction: row-reverse;
+    }
+
+    .message-bubble {
+        padding: 1.15rem 1.4rem;
+        border-radius: 18px;
+        line-height: 1.6;
+        font-size: 0.95rem;
+    }
+
+    .message-system .message-bubble {
+        background-color: var(--bg-tertiary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        border-top-left-radius: 2px;
+    }
+
+    .message-user .message-bubble {
+        background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+        color: #fff;
+        border-top-right-radius: 2px;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.15);
+    }
+
+    .message-avatar {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        flex-shrink: 0;
+    }
+
+    .message-system .message-avatar {
+        background-color: rgba(255, 255, 255, 0.05);
+        color: var(--accent-primary);
+        border: 1px solid var(--border-color);
+    }
+
+    .message-user .message-avatar {
+        background-color: rgba(255, 255, 255, 0.15);
+        color: #fff;
+    }
+
+    /* Input Area */
+    .chat-input-area {
+        padding: 1.25rem 2rem;
+        background-color: rgba(0, 0, 0, 0.15);
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .chat-form {
+        display: flex;
+        width: 100%;
+        gap: 1rem;
+    }
+
+    .chat-input {
+        flex: 1;
+        background-color: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 0.9rem 1.25rem;
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.95rem;
+        outline: none;
+        transition: var(--transition-smooth);
+    }
+
+    .chat-input:focus {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    .btn-send {
+        background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        width: 3.25rem;
+        height: 3.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: var(--transition-smooth);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-send:hover {
+        transform: scale(1.05);
+        filter: brightness(1.1);
+    }
+
+    /* Loading state */
+    .loading-overlay {
+        position: absolute;
+        inset: 0;
+        background-color: rgba(11, 15, 25, 0.9);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        gap: 1.5rem;
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    .spinner-box {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .spinner {
+        width: 100%;
+        height: 100%;
+        border: 4px solid rgba(16, 185, 129, 0.1);
+        border-top: 4px solid var(--accent-primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    .spinner-wand {
+        position: absolute;
+        font-size: 1.75rem;
+        color: var(--accent-secondary);
+        animation: pulseWand 1.5s infinite ease-in-out;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseWand {
+        0%, 100% { transform: scale(0.9) rotate(-10deg); opacity: 0.7; }
+        50% { transform: scale(1.1) rotate(10deg); opacity: 1; }
+    }
+
+    .loading-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .loading-steps {
+        max-width: 400px;
+        text-align: center;
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    /* Success modal style in chat */
+    .success-container {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem 2rem;
+        text-align: center;
+        gap: 1.5rem;
+        height: 100%;
+        background-color: var(--bg-secondary);
+        animation: fadeIn 0.4s ease-out;
+    }
+
+    .success-icon {
+        width: 5rem;
+        height: 5rem;
+        border-radius: 50%;
+        background-color: rgba(16, 185, 129, 0.1);
+        border: 2px solid var(--accent-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.25rem;
+        color: var(--accent-primary);
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        animation: scalePop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes scalePop {
+        from { transform: scale(0.5); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+
+    .success-title {
+        font-size: 1.75rem;
+        font-weight: 800;
+    }
+
+    .success-desc {
+        color: var(--text-secondary);
+        max-width: 500px;
+        line-height: 1.6;
+    }
+
+    .success-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto 1.5rem auto; display: flex; align-items: center; gap: 0.5rem;">
+    <a href="{% url 'home' %}" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;" class="nav-link">
+        <i class="fa-solid fa-arrow-left"></i> Voltar ao Painel
+    </a>
+</div>
+
+<div class="chat-container" style="position: relative;">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner-box">
+            <div class="spinner"></div>
+            <i class="fa-solid fa-wand-magic-sparkles spinner-wand"></i>
+        </div>
+        <div class="loading-title">Gerando seu Website...</div>
+        <div class="loading-steps">
+            <p id="loadingStep">Nosso Agente de IA está interpretando seu pedido, estruturando o HTML, estilizando com CSS de alta fidelidade e programando o layout do seu negócio.</p>
+            <p style="margin-top: 0.5rem; font-size: 0.8rem; opacity: 0.7;">Isso pode levar de 30 a 60 segundos.</p>
+        </div>
+    </div>
+
+    <!-- Success View -->
+    <div id="successView" class="success-container">
+        <div class="success-icon">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <h2 class="success-title">Site Criado com Sucesso!</h2>
+        <p id="successMessage" class="success-desc">O Agente de IA interpretou sua mensagem e construiu com sucesso um site completo. Ele já está salvo no banco SQLite.</p>
+        <div class="success-actions">
+            <a id="viewSiteBtn" href="#" target="_blank" class="btn-create">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Acessar Site Criado
+            </a>
+            <a href="{% url 'home' %}" class="btn-secondary">
+                <i class="fa-solid fa-house"></i> Ir para o Painel
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Chat View -->
+    <div id="chatView" style="height: 100%; display: flex; flex-direction: column;">
+        <div class="chat-header">
+            <div class="chat-agent-avatar">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="chat-agent-info">
+                <h3>Agente WebGenius</h3>
+                <div class="chat-agent-status">Online e Pronto</div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <!-- System Welcome Message -->
+            <div class="message message-system">
+                <div class="message-avatar">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="message-bubble">
+                    Olá! Eu sou o <strong>Agente WebGenius AI</strong>.
+                    <br><br>
+                    Estou aqui para criar um site espetacular em HTML e CSS para você de forma autônoma. 
+                    <br><br>
+                    <strong>Por favor, descreva qual site você deseja construir.</strong> Pode incluir o tipo de negócio (ex: barbearia, consultório, landing page de produto), o estilo de cores, seções que deseja e qualquer detalhe premium!
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <form id="chatForm" class="chat-form" onsubmit="sendMessage(event)">
+                {% csrf_token %}
+                <input type="text" id="userInput" class="chat-input" placeholder="Ex: Crie um site premium de barbearia com tons dourados..." required autocomplete="off">
+                <button type="submit" class="btn-send">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const userInput = document.getElementById('userInput');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const successView = document.getElementById('successView');
+    const chatView = document.getElementById('chatView');
+    const loadingStep = document.getElementById('loadingStep');
+    const viewSiteBtn = document.getElementById('viewSiteBtn');
+
+    // Auto-scroll to bottom of chat
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    scrollToBottom();
+
+    const loadingPhrases = [
+        "Interpretando seus requisitos e analisando o nicho do negócio...",
+        "Estruturando o layout semântico em HTML5...",
+        "Escrevendo estilizações CSS modernas com gradientes e tipografia premium...",
+        "Garantindo a responsividade do layout para dispositivos móveis...",
+        "Finalizando detalhes do design visual e salvando no SQLite..."
+    ];
+
+    let phraseIndex = 0;
+    let phraseInterval;
+
+    function startLoadingAnimation() {
+        loadingOverlay.style.display = 'flex';
+        phraseIndex = 0;
+        loadingStep.innerText = loadingPhrases[phraseIndex];
+        
+        phraseInterval = setInterval(() => {
+            phraseIndex = (phraseIndex + 1) % loadingPhrases.length;
+            loadingStep.innerText = loadingPhrases[phraseIndex];
+        }, 8000);
+    }
+
+    function stopLoadingAnimation() {
+        clearInterval(phraseInterval);
+        loadingOverlay.style.display = 'none';
+    }
+
+    async function sendMessage(event) {
+        event.preventDefault();
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        // 1. Add user message to UI
+        const userMsgDiv = document.createElement('div');
+        userMsgDiv.className = 'message message-user';
+        userMsgDiv.innerHTML = `
+            <div class="message-avatar"><i class="fa-solid fa-user"></i></div>
+            <div class="message-bubble">${escapeHtml(text)}</div>
+        `;
+        chatMessages.appendChild(userMsgDiv);
+        scrollToBottom();
+
+        userInput.value = '';
+
+        // 2. Start Loading state
+        startLoadingAnimation();
+
+        // 3. Send via POST to Django view
+        try {
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            const response = await fetch("{% url 'chat_api' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRFToken": csrfToken
+                },
+                body: new URLSearchParams({
+                    "prompt": text
+                })
+            });
+
+            const data = await response.json();
+            stopLoadingAnimation();
+
+            if (response.ok && data.success) {
+                // Show success screen inside the chat
+                viewSiteBtn.href = data.site_url;
+                chatView.style.display = 'none';
+                successView.style.display = 'flex';
+            } else {
+                // Show error message
+                const errorMsgDiv = document.createElement('div');
+                errorMsgDiv.className = 'message message-system';
+                errorMsgDiv.innerHTML = `
+                    <div class="message-avatar"><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i></div>
+                    <div class="message-bubble" style="border-color: rgba(239, 68, 68, 0.2); background-color: rgba(239, 68, 68, 0.05);">
+                        Ocorreu um erro ao processar sua solicitação: ${escapeHtml(data.error || 'Erro desconhecido')}. 
+                        <br><br>
+                        <strong>Dica importante:</strong> Verifique se você configurou sua chave de API no arquivo <code>.env</code> na raiz do projeto!
+                    </div>
+                `;
+                chatMessages.appendChild(errorMsgDiv);
+                scrollToBottom();
+            }
+
+        } catch (error) {
+            stopLoadingAnimation();
+            console.error("Error:", error);
+            
+            const errorMsgDiv = document.createElement('div');
+            errorMsgDiv.className = 'message message-system';
+            errorMsgDiv.innerHTML = `
+                <div class="message-avatar"><i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i></div>
+                <div class="message-bubble" style="border-color: rgba(239, 68, 68, 0.2); background-color: rgba(239, 68, 68, 0.05);">
+                    Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.
+                </div>
+            `;
+            chatMessages.appendChild(errorMsgDiv);
+            scrollToBottom();
+        }
+    }
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+</script>
+{% endblock %}

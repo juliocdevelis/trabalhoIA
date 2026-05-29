@@ -1,0 +1,410 @@
+{% extends 'builder/base.html' %}
+
+{% block title %}Dashboard | WebGenius AI{% endblock %}
+
+{% block extra_head %}
+<style>
+    .hero-section {
+        background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.15) 0%, rgba(16, 185, 129, 0.05) 50%, transparent 100%);
+        border-radius: 20px;
+        padding: 3.5rem 3rem;
+        border: 1px solid var(--border-color);
+        margin-bottom: 3rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2rem;
+        box-shadow: var(--card-shadow);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-content {
+        max-width: 60%;
+        z-index: 2;
+    }
+
+    .hero-title {
+        font-size: 2.75rem;
+        line-height: 1.15;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #fff 30%, #94a3b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        line-height: 1.6;
+        margin-bottom: 2rem;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background-color: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.2);
+        color: var(--accent-primary);
+        padding: 0.35rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 1.25rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .hero-illustration {
+        font-size: 8rem;
+        background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        opacity: 0.85;
+        filter: drop-shadow(0 10px 20px rgba(6, 182, 212, 0.2));
+        animation: float 6s ease-in-out infinite;
+        z-index: 2;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background-color: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+
+    .stat-icon {
+        width: 3.5rem;
+        height: 3.5rem;
+        background-color: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: var(--accent-primary);
+    }
+
+    .stat-card:nth-child(2) .stat-icon {
+        color: var(--accent-secondary);
+    }
+
+    .stat-number {
+        font-size: 1.75rem;
+        font-weight: 800;
+        font-family: 'Outfit', sans-serif;
+    }
+
+    .stat-label {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    /* Section header */
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.75rem;
+    }
+
+    .section-title {
+        font-size: 1.75rem;
+        position: relative;
+    }
+
+    /* Sites Grid */
+    .sites-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 2rem;
+    }
+
+    .site-card {
+        background-color: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        box-shadow: var(--card-shadow);
+        transition: var(--transition-smooth);
+    }
+
+    .site-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    .site-preview-placeholder {
+        height: 180px;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        position: relative;
+        border-bottom: 1px solid var(--border-color);
+        overflow: hidden;
+    }
+
+    .site-preview-placeholder::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 60%, rgba(11, 15, 25, 0.7));
+    }
+
+    .site-preview-icon {
+        font-size: 3rem;
+        opacity: 0.15;
+        transition: var(--transition-smooth);
+    }
+
+    .site-card:hover .site-preview-icon {
+        transform: scale(1.1);
+        opacity: 0.3;
+    }
+
+    .site-info {
+        padding: 1.5rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .site-card-title {
+        font-size: 1.25rem;
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .site-prompt {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        line-height: 1.5;
+        margin-bottom: 1.25rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex: 1;
+    }
+
+    .site-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        padding-top: 1rem;
+        border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .site-date {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .site-actions {
+        padding: 1.25rem 1.5rem;
+        background-color: rgba(255, 255, 255, 0.01);
+        border-top: 1px solid rgba(255,255,255,0.04);
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .btn-action {
+        flex: 1;
+        padding: 0.65rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        transition: var(--transition-smooth);
+    }
+
+    .btn-action-primary {
+        background-color: var(--accent-primary);
+        color: #fff;
+    }
+
+    .btn-action-primary:hover {
+        background-color: var(--accent-primary-hover);
+    }
+
+    .btn-action-secondary {
+        background-color: var(--bg-tertiary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+    }
+
+    .btn-action-secondary:hover {
+        background-color: rgba(255,255,255,0.05);
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 5rem 2rem;
+        background-color: var(--bg-secondary);
+        border: 1px dashed var(--border-color);
+        border-radius: 20px;
+        max-width: 600px;
+        margin: 2rem auto;
+        box-shadow: var(--card-shadow);
+    }
+
+    .empty-state-icon {
+        font-size: 4rem;
+        color: var(--text-secondary);
+        opacity: 0.5;
+        margin-bottom: 1.5rem;
+    }
+
+    .empty-state-title {
+        font-size: 1.5rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .empty-state-desc {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        margin-bottom: 2rem;
+        line-height: 1.6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section">
+    <div class="hero-content">
+        <span class="hero-badge">
+            <i class="fa-solid fa-sparkles"></i> Inteligência Artificial Autônoma
+        </span>
+        <h1 class="hero-title">Crie sites espetaculares com apenas um prompt.</h1>
+        <p class="hero-subtitle">
+            Converse com o nosso Agente de IA avançado, descreva o site dos seus sonhos, e veja o design, a estrutura em HTML e a estilização em CSS tomarem vida instantaneamente.
+        </p>
+        <a href="{% url 'chat' %}" class="btn-create">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Começar a Construir
+        </a>
+    </div>
+    <div class="hero-illustration">
+        <i class="fa-solid fa-laptop-code"></i>
+    </div>
+</div>
+
+<!-- Stats Dashboard -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fa-solid fa-globe"></i>
+        </div>
+        <div>
+            <div class="stat-number">{{ sites.count }}</div>
+            <div class="stat-label">Sites Criados</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+            <div class="stat-number">
+                {% if sites.count > 0 %}
+                    Ativo
+                {% else %}
+                    Aguardando
+                {% endif %}
+            </div>
+            <div class="stat-label">Status do Agente</div>
+        </div>
+    </div>
+</div>
+
+<!-- Sites Section -->
+<div class="section-header">
+    <h2 class="section-title">Seus Sites Construídos</h2>
+    {% if sites.count > 0 %}
+        <span style="color: var(--text-secondary); font-size: 0.9rem;">
+            Exibindo {{ sites.count }} site(s)
+        </span>
+    {% endif %}
+</div>
+
+{% if sites %} <!-- LÓGICA DE APRESENTAÇÃO -->
+    <div class="sites-grid">
+        {% for site in sites %}
+            <div class="site-card">
+                <div class="site-preview-placeholder">
+                    <i class="fa-solid fa-window-maximize site-preview-icon"></i>
+                    <div style="position: absolute; top: 1rem; left: 1rem; z-index: 3;">
+                        <span class="badge badge-success">Pronto</span>
+                    </div>
+                </div>
+                <div class="site-info">
+                    <h3 class="site-card-title">{{ site.title }}</h3>
+                    <p class="site-prompt" title="{{ site.prompt }}">"{{ site.prompt }}"</p>
+                    <div class="site-meta">
+                        <span class="site-date">
+                            <i class="fa-regular fa-calendar"></i> {{ site.created_at|date:"d M, Y - H:i" }}
+                        </span>
+                        <span>slug: /{{ site.slug }}</span>
+                    </div>
+                </div>
+                <div class="site-actions">
+                    <a href="{% url 'render_site' site.slug %}" target="_blank" class="btn-action btn-action-primary">
+                        <i class="fa-solid fa-eye"></i> Visualizar
+                    </a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">
+            <i class="fa-solid fa-folder-open"></i>
+        </div>
+        <h3 class="empty-state-title">Nenhum site foi gerado ainda</h3>
+        <p class="empty-state-desc">
+            Você ainda não criou nenhum site usando o nosso Construtor com IA. Clique no botão abaixo para conversar com nosso agente e gerar seu primeiro site premium!
+        </p>
+        <a href="{% url 'chat' %}" class="btn-create">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Gerar meu Primeiro Site
+        </a>
+    </div>
+{% endif %}
+{% endblock %}
